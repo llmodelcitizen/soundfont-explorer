@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Terminate the admin box. Nothing on it is worth keeping: the library, run records and
-# Caddy's certificates are all write-through to the admin bucket.
+# Verify journal uploads before termination (admin/README.md). The uploader gets a
+# final flush during normal shutdown, but cannot recover from a network outage then.
 #
 #   admin/scripts/down.sh
 set -euo pipefail

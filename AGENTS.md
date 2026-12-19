@@ -57,7 +57,8 @@ in first.
 ## infra
 - Preserve AWS logs for later analysis. Keep CloudWatch retention unlimited and both deletion
   safeguards enabled. Check for log group replacements or shorter retention before every apply.
-  The admin journal is local to the instance. Preserve it before any termination.
+  Keep the versioned S3 log archive and both delivery paths intact. Check for recent
+  admin journal uploads before termination. Never publish archived logs.
 - Keep the deployed project prefix in the private overlay. The watchdog and its IAM scope must
   use the same render project tag as the fleet.
 - Module gates (`enable_admin`, `enable_render_fleet`) belong in `terraform.tfvars`. A missing

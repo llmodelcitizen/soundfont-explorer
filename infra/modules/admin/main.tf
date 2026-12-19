@@ -21,6 +21,7 @@ terraform {
 }
 
 variable "alert_email" { type = string }
+variable "logs_bucket" { type = string }
 variable "site_bucket" { type = string }
 variable "distribution_id" { type = string }
 variable "zone_id" { type = string }
@@ -201,6 +202,12 @@ locals {
 }
 
 data "aws_iam_policy_document" "instance" {
+  # Journal uploads only. The instance cannot list, read or delete the archive.
+  statement {
+    actions   = ["s3:PutObject"]
+    resources = ["arn:aws:s3:::${var.logs_bucket}/admin/*"]
+  }
+
   # --- admin bucket: full read/write including versions (versioning is the undo story)
   statement {
     actions = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:DeleteObject",
@@ -373,8 +380,10 @@ resource "aws_launch_template" "admin" {
   vpc_security_group_ids = [aws_security_group.admin.id]
 
   user_data = base64encode(templatefile("${path.module}/userdata.sh.tftpl", {
-    bucket = aws_s3_bucket.admin.id
-    region = local.region
+    bucket      = aws_s3_bucket.admin.id
+    region      = local.region
+    logs_bucket = var.logs_bucket
+    uploader    = file("${path.module}/archive_journal.py")
   }))
 
   block_device_mappings {

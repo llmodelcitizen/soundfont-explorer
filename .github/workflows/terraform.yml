@@ -26,6 +26,8 @@ jobs:
         with:
           terraform_version: "1.15.9"
       - run: terraform fmt -check -recursive infra
+      - name: admin journal archive tests
+        run: python3 -m unittest discover -s infra/modules/admin -v
       - name: validate every root
         run: |
           for d in infra/bootstrap infra/live; do

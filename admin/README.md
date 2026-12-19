@@ -80,6 +80,19 @@ The **Shut down box** button does the same thing as `down.sh`.
 
 ## Watching the box
 
+The launch template installs `sfadmin-journal.service` independently of the app bundle.
+Once the seed installs the AWS CLI it reads from the beginning of this boot, then checks
+every 30 seconds. It uploads compressed JSON lines to the private log archive and advances
+its cursor after each successful upload. Retries may duplicate events. Use `__CURSOR` to
+deduplicate. Query strings and common credentials are filtered from text messages, but
+the archive can still contain sensitive data.
+
+For a graceful shutdown the service runs a final upload after the app stops. A crash,
+a failed AWS CLI installation, a network outage or a forced termination can lose unsent
+events. Before shutting down, verify recent uploads (see the infra README). If the
+uploader is failing, keep the instance running and inspect `journalctl -u sfadmin-journal`
+through Session Manager. Check for a current cursor in `/run/sfadmin-journal.cursor`.
+
 ```bash
 admin/scripts/logs.sh          # app, proxy, boot and update logs
 admin/scripts/logs.sh --all    # the whole system journal

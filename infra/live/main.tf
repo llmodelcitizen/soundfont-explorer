@@ -88,6 +88,7 @@ module "admin" {
   site_bucket     = module.site.bucket_name
   distribution_id = module.site.distribution_id
   zone_id         = module.dns_cert.zone_id
+  logs_bucket     = aws_s3_bucket.logs.id
   hostname        = "admin.${var.domain}"
 
   budget_limit_usd = var.admin_budget_limit_usd
