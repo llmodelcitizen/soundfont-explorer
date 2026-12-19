@@ -86,13 +86,8 @@ export function renderCredits(songs: SongsDoc, catalog: CatalogDoc): HTMLElement
     h('h2', null, 'Takedown / DMCA'),
     h('p', null, `If you hold rights to something here and want it removed, ${CONTACT ? `email ${CONTACT}` : 'contact the site operator'} with the variant id (shown in the now-playing panel) and the work concerned; it will be taken down promptly.`),
     h('h2', null, 'Privacy'),
-    h('p', null, 'No analytics, no tracking, no selling your information.'),
-    h(
-      'p',
-      { class: 'muted' },
-      'Your settings, favorites and listened marks live only in your browser (localStorage) — nothing is sent anywhere; the settings dialog can wipe them. ',
-      'There are no cookies and no accounts today; if accounts arrive, this section will say exactly what is stored and why.',
-    ),
+    h('p', null, 'No cookies, no tracking, no selling your information. Your settings, favorites and listened marks live only in your browser (localStorage).'),
+    h('p', null, 'Server logs only for monitoring and abuse.'),
     h('p', { class: 'muted' }, `songs.json generated ${songs.generated_at}`),
   );
 }

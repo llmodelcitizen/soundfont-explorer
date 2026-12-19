@@ -6,7 +6,7 @@ anything.
 
 | Workflow | What it checks | Runs when these change |
 |---|---|---|
-| `python.yml` | Unit tests for catalog, songs, sfr, the admin server and both Lambdas (Python 3.12) | `catalog/`, `songs/`, `render/`, `admin/{server,scripts,systemd}/`, the Lambdas, `web/test/proto/` |
+| `python.yml` | Unit tests for catalog, songs, sfr, the admin server and the Lambdas (Python 3.12) | `catalog/`, `songs/`, `render/`, `admin/{server,scripts,systemd}/`, the Lambdas, `web/test/proto/` |
 | `web.yml` | Typecheck, unit tests and build of the player (Node 22) | `web/`, `admin/web/src/storage.ts` |
 | `admin-web.yml` | The same for the admin page | `admin/web/` |
 | `lint.yml` | `shellcheck` on shell scripts, `hadolint` on `render/Dockerfile` | shell scripts, `render/Dockerfile` |
@@ -34,6 +34,7 @@ python3 -m unittest discover -s web/test/proto -p 'test_*.py' -v
 python3 -m unittest discover -s admin/server/tests -t admin/server -v
 python3 -m unittest discover -s infra/modules/circuit-breaker/lambda/tests -t infra/modules/circuit-breaker/lambda -v
 python3 -m unittest discover -s infra/modules/render-fleet/lambda/tests -t infra/modules/render-fleet/lambda -v
+python3 -m unittest discover -s infra/modules/telemetry/lambda/tests -t infra/modules/telemetry/lambda -v
 ```
 
 Web and admin web:

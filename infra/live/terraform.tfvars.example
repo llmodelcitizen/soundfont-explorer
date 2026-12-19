@@ -11,3 +11,7 @@ alert_email = "you@example.com"          # budget, circuit-breaker and SNS notif
 # module's resources (Batch CE, ECR repo with its images, watchdog, budgets, ...).
 # enable_render_fleet = true
 # enable_admin        = true
+
+# Only after verifying the live privacy notice and billing key respectively.
+viewer_disclosure_verified = false
+logging_tag_available      = false

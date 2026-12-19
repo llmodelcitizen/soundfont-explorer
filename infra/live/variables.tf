@@ -80,3 +80,9 @@ variable "admin_budget_limit_usd" {
   default     = 5
   description = "Monthly budget for project=soundfont-explorer-admin, separate from site and render."
 }
+
+variable "viewer_disclosure_verified" {
+  description = "Enable additional private access fields only after verifying the live privacy disclosure."
+  type        = bool
+  default     = false
+}
