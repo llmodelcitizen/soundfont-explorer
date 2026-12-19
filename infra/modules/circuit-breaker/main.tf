@@ -128,6 +128,7 @@ resource "aws_cloudwatch_log_group" "lambda" {
   name              = "/aws/lambda/${local.name}"
   retention_in_days = 0
   skip_destroy      = true
+  tags              = { explorer-logging = var.project_prefix }
 
   lifecycle {
     prevent_destroy = true
@@ -205,4 +206,12 @@ output "topic_arn" {
 
 output "alarm_name" {
   value = aws_cloudwatch_metric_alarm.daily_egress.alarm_name
+}
+
+output "telemetry" {
+  value = {
+    function = aws_lambda_function.breaker.function_name
+    group    = aws_cloudwatch_log_group.lambda.name
+    rule     = aws_cloudwatch_event_rule.hourly.name
+  }
 }

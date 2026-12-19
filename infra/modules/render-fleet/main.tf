@@ -381,7 +381,7 @@ resource "aws_cloudwatch_log_group" "jobs" {
   name              = "/aws/batch/${local.name}"
   retention_in_days = 0
   skip_destroy      = true
-  tags              = local.tags
+  tags              = merge(local.tags, { explorer-logging = var.project_prefix })
 
   lifecycle {
     prevent_destroy = true
@@ -549,7 +549,7 @@ resource "aws_cloudwatch_log_group" "watchdog" {
   name              = "/aws/lambda/${local.name}-watchdog"
   retention_in_days = 0
   skip_destroy      = true
-  tags              = local.tags
+  tags              = merge(local.tags, { explorer-logging = var.project_prefix })
 
   lifecycle {
     prevent_destroy = true
@@ -638,3 +638,11 @@ output "job_queue" { value = aws_batch_job_queue.fleet.name }
 output "job_definition" { value = aws_batch_job_definition.shard.name }
 output "compute_environment" { value = aws_batch_compute_environment.fleet.name }
 output "alerts_topic_arn" { value = aws_sns_topic.alerts.arn }
+
+output "telemetry" {
+  value = {
+    function = aws_lambda_function.watchdog.function_name
+    group    = aws_cloudwatch_log_group.watchdog.name
+    rule     = aws_cloudwatch_event_rule.watchdog.name
+  }
+}

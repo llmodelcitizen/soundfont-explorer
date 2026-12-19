@@ -12,6 +12,7 @@ breaker and a watchdog) are part of the same apply.
 | `live/` | The real root. Wires up every module. |
 | `modules/dns-cert` | ACM certificate for your domain, in an existing Route 53 zone |
 | `modules/static-site` | Private site bucket + CloudFront |
+| [`modules/telemetry`](modules/telemetry/README.md) | Daily private archive, backfill, offline reports and health checks |
 | `modules/budget` | $10/month site budget (email only) |
 | `modules/circuit-breaker` | Turns CloudFront **off** if egress gets too high |
 | `modules/render-fleet` | Spot AWS Batch fleet, fonts bucket, ECR, watchdog. Off unless `enable_render_fleet`. |
@@ -78,7 +79,7 @@ If the outputs changed and the admin box is running, redeploy it and restart it 
 
 ## Keeping logs
 
-The Batch jobs, watchdog and circuit breaker CloudWatch log groups retain events indefinitely.
+The Batch jobs, watchdog, circuit breaker and telemetry CloudWatch log groups retain events indefinitely.
 Storage charges can grow over time. Terraform blocks destruction and leaves the groups in AWS
 if removed from state through a destroy operation. Neither safeguard prevents manual deletion.
 Keep their names stable and check for retention changes before applying, especially from old
@@ -89,9 +90,12 @@ It has no expiration rule. Keep old versions. Neither the public website nor the
 can read this archive. Treat the contents as sensitive. Storage and delivery can incur charges.
 
 - `cloudfront/` receives CloudFront standard logging v2 JSON. Check the delivery in us-east-1,
-  since the legacy distribution logging flag stays off. The field list in `live/logs.tf` omits
-  viewer IP, cookies, referrer, query strings and user agent. Paths can still contain personal
-  data. Delivery is best effort and can be delayed. A zero-byte test file is not a request log.
+  since the legacy distribution logging flag stays off. Keep request queries and cookies
+  excluded. The deployed field list includes viewer IP, estimated country, full referrer
+  and user agent. Keep `viewer_disclosure_verified` enabled in the private overlay. For new
+  deployments, publish and verify the disclosure before enabling it. Older deliveries
+  lack these fields. Paths and full referrers can contain personal data or secrets.
+  Delivery is best effort and can be delayed. A zero-byte test file is not a request log.
 - `admin/<boot-id>/` holds compressed JSON lines from the journal. See the admin README for
   startup, shutdown and retry behavior. The instance can only put objects in this prefix.
 
@@ -149,3 +153,8 @@ Never tag your own resources `project=<project_prefix>-render`, or the watchdog 
 
 Budgets only send email. They never stop anything. The limits are site $10, admin $5 and render
 $100 per month. Cost data can take up to 24 h to appear after the first apply.
+
+A fourth monthly budget emails the same address above $10 of actual spending attributed to
+the deployment's dedicated logging tag. It cannot disable the site. A budget with an inactive
+tag can miss every charge. See the [telemetry runbook](modules/telemetry/README.md) for tag
+activation, attribution checks, backfill, retention, health alerts and replay.
