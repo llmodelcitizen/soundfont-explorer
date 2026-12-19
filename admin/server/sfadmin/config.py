@@ -23,7 +23,7 @@ import threading
 import time
 from functools import lru_cache
 
-SSM_PREFIX = "/soundfont-explorer/admin/"
+SSM_PREFIX = f"/{os.environ.get('SFADMIN_PROJECT_PREFIX', 'soundfont-explorer')}/admin/"
 SSM_TTL_S = float(os.environ.get("SFADMIN_SSM_TTL_S", "60"))
 
 log = logging.getLogger("sfadmin.config")

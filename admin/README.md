@@ -29,7 +29,7 @@ You need: an authenticated AWS CLI, the
 ## One-time setup
 
 1. Create a GitHub OAuth app with the callback URL `https://admin.<your-domain>/auth/callback`.
-2. Store four secrets in SSM. `allowed_emails` is a comma-separated list of verified GitHub emails.
+2. If you set a custom Terraform `project_prefix`, substitute it for `soundfont-explorer` in the SSM path below. Store four secrets in SSM. `allowed_emails` is a comma-separated list of verified GitHub emails.
 
    ```bash
    P=/soundfont-explorer/admin

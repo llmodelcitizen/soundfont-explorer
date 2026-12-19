@@ -18,7 +18,7 @@ For every spec in the fragment:
      change before its first note;
   4. compute ``midi_end`` = time of the last note-off in seconds (every tempo
      change honoured);
-  5. append a text meta event ``soundfont-explorer:end`` at ``midi_end + tail_s`` on
+  5. append a text meta event ``sfpreview:end`` at ``midi_end + tail_s`` on
      track 0, so every engine keeps rendering through the release tail;
   6. write songs/rendered/<the source's path under import/FILES/> (deterministic
      bytes: sorted events, no running status) and record sha256, ``midi_end_s``
@@ -52,7 +52,8 @@ sys.path.insert(0, HERE)
 import smf as S                      # noqa: E402
 import inject_programs as IP         # noqa: E402
 
-END_MARKER = b"soundfont-explorer:end"
+# This literal is part of every canonical MIDI hash, independent of deployment branding.
+END_MARKER = b"sfpreview:end"
 SCHEMA = 1
 ENGINES_JSON = os.path.join(os.path.dirname(SONGS_DIR), "render", "engines.json")
 
@@ -124,7 +125,7 @@ def trim(smf: S.Smf, cut_tick: int, hold_to_tick: Optional[int] = None) -> dict:
 
 
 def append_end_marker(smf: S.Smf, midi_end_s: float, tail_s: float) -> Tuple[int, float]:
-    """Append the ``soundfont-explorer:end`` text meta at >= midi_end + tail on track 0."""
+    """Append the ``sfpreview:end`` text meta at >= midi_end + tail on track 0."""
     tm = S.TempoMap(smf)
     target = midi_end_s + tail_s
     tick = tm.tick_at(target)
@@ -409,7 +410,7 @@ def stable_header() -> dict:
         "schema": SCHEMA,
         "generated_by": "songs/tools/canon.py",
         "tail_s": TAIL_S,
-        "canonicalization": ("events re-serialised without running status; text meta 'soundfont-explorer:end' "
+        "canonicalization": ("events re-serialised without running status; text meta 'sfpreview:end' "
                              f"appended on track 0 at midi_end + tail_s; duration_s = ceil((midi_end + tail_s)/{SLICE_S:g})*{SLICE_S:g}"),
     }
 

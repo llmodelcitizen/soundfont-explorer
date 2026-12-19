@@ -55,10 +55,15 @@ in first.
 - SSM secrets are cached for 60 s. On a refresh failure the last value keeps being served.
 
 ## infra
+- Preserve AWS logs for later analysis. Keep CloudWatch retention unlimited and both deletion
+  safeguards enabled. Check for log group replacements or shorter retention before every apply.
+  The admin journal is local to the instance. Preserve it before any termination.
+- Keep the deployed project prefix in the private overlay. The watchdog and its IAM scope must
+  use the same render project tag as the fleet.
 - Module gates (`enable_admin`, `enable_render_fleet`) belong in `terraform.tfvars`. A missing
   gate plans a destroy.
 - `static-site` ignores drift on `enabled`, because the circuit breaker owns that field.
-- The watchdog terminates anything tagged `project=soundfont-explorer-render` that is older than
+- The watchdog terminates anything tagged `project=<project_prefix>-render` that is older than
   4 h. The admin box has its own tag on purpose.
 - The Batch compute environment is created ENABLED (AWS requires it) and then disabled by a
   `local-exec`, so `apply` needs the AWS CLI.

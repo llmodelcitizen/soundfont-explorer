@@ -29,7 +29,7 @@ resource "aws_ce_cost_allocation_tag" "project" {
 }
 
 resource "aws_budgets_budget" "monthly" {
-  name         = "soundfont-explorer-monthly"
+  name         = "${var.project_tag}-monthly"
   budget_type  = "COST"
   limit_amount = tostring(var.limit_usd)
   limit_unit   = "USD"

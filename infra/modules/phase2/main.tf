@@ -1,3 +1,5 @@
+variable "project_prefix" { type = string }
+
 # Phase 2 skeleton (plan §12): Lambda Function URLs + DynamoDB + SQS + SES behind /api/*.
 # Instantiated with count = var.enable_phase2 ? 1 : 0 (default off). Only the pieces that are
 # free at rest and needed to validate the design are declared.
@@ -20,7 +22,7 @@ variable "upload_expiry_days" {
 }
 
 resource "aws_dynamodb_table" "main" {
-  name         = "soundfont-explorer-phase2"
+  name         = "${var.project_prefix}-phase2"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "pk"
   range_key    = "sk"
@@ -39,12 +41,12 @@ resource "aws_dynamodb_table" "main" {
 }
 
 resource "aws_sqs_queue" "render_dlq" {
-  name                      = "soundfont-explorer-render-jobs-dlq"
+  name                      = "${var.project_prefix}-render-jobs-dlq"
   message_retention_seconds = 1209600
 }
 
 resource "aws_sqs_queue" "render" {
-  name                       = "soundfont-explorer-render-jobs"
+  name                       = "${var.project_prefix}-render-jobs"
   visibility_timeout_seconds = 7200
   message_retention_seconds  = 345600
   redrive_policy = jsonencode({

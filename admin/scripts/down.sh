@@ -4,9 +4,14 @@
 #
 #   admin/scripts/down.sh
 set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+# Terraform uses the admin launch template name as the instance project tag.
+LT=$(python3 -c 'import json; print(json.load(open("infra/live/outputs.json"))["admin"]["value"]["launch_template"])')
+[[ "$LT" =~ ^[a-z][a-z0-9-]*-admin$ ]] || { echo "invalid admin project tag" >&2; exit 1; }
 
 IDS=$(aws ec2 describe-instances \
-  --filters "Name=tag:project,Values=soundfont-explorer-admin" "Name=instance-state-name,Values=pending,running,stopping,stopped" \
+  --filters "Name=tag:project,Values=$LT" "Name=instance-state-name,Values=pending,running,stopping,stopped" \
   --query 'Reservations[].Instances[].InstanceId' --output text)
 if [[ -z "$IDS" ]]; then
   echo "nothing to terminate"

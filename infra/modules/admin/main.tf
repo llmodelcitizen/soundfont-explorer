@@ -1,3 +1,5 @@
+variable "project_prefix" { type = string }
+
 # Admin box: one tiny ephemeral EC2 instance serving the admin web UI (admin/).
 #
 # Everything durable lives here (bucket, IAM, launch template); the instance itself is
@@ -58,8 +60,8 @@ variable "budget_limit_usd" {
 }
 
 locals {
-  name = "soundfont-explorer-admin"
-  tags = { project = "soundfont-explorer-admin" }
+  name = "${var.project_prefix}-admin"
+  tags = { project = local.name }
 }
 
 data "aws_caller_identity" "current" {}
@@ -139,7 +141,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "admin" {
 
 resource "aws_security_group" "admin" {
   name        = local.name
-  description = "Soundfont Explorer admin box: HTTP(S) in (Caddy terminates TLS), no SSH (break-glass is SSM)"
+  description = "${var.project_prefix} admin box: HTTP(S) in (Caddy terminates TLS), no SSH (break-glass is SSM)"
   vpc_id      = data.aws_vpc.default.id
   ingress {
     description      = "ACME HTTP-01 + redirect to https"
@@ -322,7 +324,7 @@ data "aws_iam_policy_document" "instance" {
   # --- secrets (OAuth client, session key, email allowlist) — created by hand, never in tf state
   statement {
     actions   = ["ssm:GetParameter", "ssm:GetParameters"]
-    resources = ["arn:aws:ssm:${local.region}:${local.account_id}:parameter/soundfont-explorer/admin/*"]
+    resources = ["arn:aws:ssm:${local.region}:${local.account_id}:parameter/${var.project_prefix}/admin/*"]
   }
 
   # --- songs.json cache bust after a publish
@@ -361,7 +363,7 @@ resource "aws_iam_instance_profile" "instance" {
 # script (deployed by admin/scripts/deploy.sh), so it can change without touching Terraform.
 resource "aws_launch_template" "admin" {
   name          = local.name
-  description   = "Soundfont Explorer admin box: ephemeral, all state in the admin bucket"
+  description   = "${var.project_prefix} admin box: ephemeral, all state in the admin bucket"
   image_id      = data.aws_ami.debian.id
   instance_type = var.instance_type
 

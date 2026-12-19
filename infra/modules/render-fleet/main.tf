@@ -1,3 +1,5 @@
+variable "project_prefix" { type = string }
+
 # Burst render fleet: AWS Batch array jobs on EC2 Spot, scale 0 -> N -> 0.
 #
 # Cost shape: idle is $0 (a managed compute environment with no instances) plus the font
@@ -56,8 +58,8 @@ variable "root_volume_gb" {
 }
 
 locals {
-  name = "soundfont-explorer-render"
-  tags = { project = "soundfont-explorer-render" }
+  name = "${var.project_prefix}-render"
+  tags = { project = local.name }
 }
 
 data "aws_caller_identity" "current" {}
@@ -107,7 +109,7 @@ locals {
 
 resource "aws_security_group" "fleet" {
   name        = local.name
-  description = "Soundfont Explorer render fleet: egress only"
+  description = "${var.project_prefix} render fleet: egress only"
   vpc_id      = data.aws_vpc.default.id
   egress {
     from_port   = 0
@@ -277,7 +279,7 @@ resource "aws_iam_role_policy_attachment" "execution" {
 
 resource "aws_launch_template" "fleet" {
   name        = local.name
-  description = "Soundfont Explorer render fleet: bigger root volume for fonts + outputs"
+  description = "${var.project_prefix} render fleet: bigger root volume for fonts + outputs"
   block_device_mappings {
     device_name = "/dev/xvda"
     ebs {
@@ -377,8 +379,13 @@ resource "aws_batch_job_queue" "fleet" {
 
 resource "aws_cloudwatch_log_group" "jobs" {
   name              = "/aws/batch/${local.name}"
-  retention_in_days = 14
+  retention_in_days = 0
+  skip_destroy      = true
   tags              = local.tags
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "aws_batch_job_definition" "shard" {
@@ -512,7 +519,7 @@ data "aws_iam_policy_document" "watchdog" {
     condition {
       test     = "StringEquals"
       variable = "ec2:ResourceTag/project"
-      values   = ["soundfont-explorer-render"]
+      values   = [local.name]
     }
   }
   statement {
@@ -540,8 +547,13 @@ resource "aws_iam_role_policy" "watchdog" {
 
 resource "aws_cloudwatch_log_group" "watchdog" {
   name              = "/aws/lambda/${local.name}-watchdog"
-  retention_in_days = 14
+  retention_in_days = 0
+  skip_destroy      = true
   tags              = local.tags
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "aws_lambda_function" "watchdog" {
@@ -558,7 +570,7 @@ resource "aws_lambda_function" "watchdog" {
       COMPUTE_ENV          = aws_batch_compute_environment.fleet.name
       JOB_QUEUE            = aws_batch_job_queue.fleet.name
       TOPIC_ARN            = aws_sns_topic.alerts.arn
-      PROJECT_TAG          = "soundfont-explorer-render"
+      PROJECT_TAG          = local.name
       MAX_INSTANCE_MINUTES = tostring(var.max_instance_minutes)
       MAX_JOB_MINUTES      = tostring(var.max_job_minutes)
     }
@@ -569,7 +581,7 @@ resource "aws_lambda_function" "watchdog" {
 
 resource "aws_cloudwatch_event_rule" "watchdog" {
   name                = "${local.name}-watchdog"
-  description         = "Soundfont Explorer render fleet watchdog"
+  description         = "${var.project_prefix} render fleet watchdog"
   schedule_expression = "rate(5 minutes)"
   tags                = local.tags
 }
@@ -600,7 +612,7 @@ resource "aws_budgets_budget" "render" {
 
   cost_filter {
     name   = "TagKeyValue"
-    values = ["user:project$soundfont-explorer-render"]
+    values = [format("user:project$%s", local.name)]
   }
 
   dynamic "notification" {
