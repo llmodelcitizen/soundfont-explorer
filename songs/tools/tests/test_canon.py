@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 
 import smf as S            # noqa: E402
 import canon               # noqa: E402
+import make_diagnostic     # noqa: E402
 
 
 def ch(tick, status, *data):
@@ -24,6 +25,14 @@ def tempo(tick, us):
 
 def build(division=480, tracks=None, fmt=1):
     return S.Smf(fmt, division, tracks or [])
+
+
+class ProductionMidiTests(unittest.TestCase):
+    def test_diagnostic_cache_identity(self):
+        # Pin the full canonical bytes, including the original end marker and track text.
+        song, _ = canon.canonicalize(make_diagnostic.build(), {}, canon.TAIL_S)
+        self.assertEqual(canon.sha256_bytes(S.serialize(song)),
+                         "6477ce452e39d560f221609f154015417fb067b41e244c69cc60fda903dc6b57")
 
 
 class VlqTests(unittest.TestCase):

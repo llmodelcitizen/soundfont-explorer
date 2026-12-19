@@ -1,3 +1,5 @@
+variable "project_prefix" { type = string }
+
 terraform {
   required_providers {
     aws = {
@@ -28,7 +30,7 @@ variable "alert_email" {
 }
 
 locals {
-  name = "soundfont-explorer-circuit-breaker"
+  name = "${var.project_prefix}-circuit-breaker"
 }
 
 resource "aws_sns_topic" "alerts" {
@@ -124,7 +126,12 @@ resource "aws_iam_role_policy" "lambda" {
 
 resource "aws_cloudwatch_log_group" "lambda" {
   name              = "/aws/lambda/${local.name}"
-  retention_in_days = 14
+  retention_in_days = 0
+  skip_destroy      = true
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "aws_lambda_function" "breaker" {

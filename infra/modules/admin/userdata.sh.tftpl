@@ -1,9 +1,36 @@
 #!/bin/bash
-# Soundfont Explorer admin seed. Deliberately minimal: cloud-init only writes a systemd unit that
+# Cloud-init installs the journal uploader and a seed unit that
 # fetches the versioned app/bootstrap.sh from the admin bucket and execs it, so all real
 # provisioning is deployable (admin/scripts/deploy.sh) without touching Terraform.
 # Progress and errors: journalctl -u sfadmin-seed
 set -euo pipefail
+
+cat >/usr/local/sbin/sfadmin-journal <<'PYTHON'
+${uploader}
+PYTHON
+
+cat >/etc/systemd/system/sfadmin-journal.service <<UNIT
+[Unit]
+Description=Archive this boot's journal in S3
+After=network-online.target
+Wants=network-online.target
+Before=sfadmin-seed.service sfadmin.service caddy.service sfadmin-update.service sfadmin-caddy-sync.service
+
+[Service]
+Environment=LOG_BUCKET=${logs_bucket}
+Environment=AWS_DEFAULT_REGION=${region}
+Environment=AWS_MAX_ATTEMPTS=3
+ExecStart=/usr/bin/python3 -I /usr/local/sbin/sfadmin-journal
+Restart=on-failure
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=75
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target
+UNIT
 
 cat >/usr/local/sbin/sfadmin-seed <<'SEED'
 #!/bin/bash
@@ -34,4 +61,4 @@ WantedBy=multi-user.target
 UNIT
 
 systemctl daemon-reload
-systemctl enable --now --no-block sfadmin-seed.service
+systemctl enable --now --no-block sfadmin-journal.service sfadmin-seed.service

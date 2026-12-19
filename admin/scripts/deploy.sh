@@ -12,14 +12,14 @@ cd "$(dirname "$0")/../.."
 
 OUT=infra/live/outputs.json
 [[ -f "$OUT" ]] || { echo "missing $OUT — run: terraform -chdir=infra/live output -json > $OUT" >&2; exit 1; }
-read -r BUCKET HOSTNAME ZONE SITE DIST FONTS QUEUE JOBDEF CE LOGGRP < <(python3 - "$OUT" <<'PY'
+read -r BUCKET HOSTNAME ZONE LT SITE DIST FONTS QUEUE JOBDEF CE LOGGRP < <(python3 - "$OUT" <<'PY'
 import json, sys
 o = json.load(open(sys.argv[1]))
 admin = o.get("admin", {}).get("value")
 if not admin:
     sys.exit("admin outputs are empty — set enable_admin = true in terraform.tfvars, apply, and refresh outputs.json")
 rf = o.get("render_fleet", {}).get("value") or {}
-print(admin["bucket"], admin["hostname"], admin["zone_id"],
+print(admin["bucket"], admin["hostname"], admin["zone_id"], admin["launch_template"],
       o["bucket"]["value"], o["distribution_id"]["value"],
       rf.get("fonts_bucket", "-"), rf.get("job_queue", "-"), rf.get("job_definition", "-"),
       rf.get("compute_environment", "-"), rf.get("log_group", "-"))
@@ -52,6 +52,7 @@ pip3 download -q -r admin/server/requirements.txt -d "$STAGE/admin/wheels" \
   --abi cp313 --abi abi3 --abi none \
   --platform manylinux2014_aarch64 --platform manylinux_2_17_aarch64 --platform manylinux_2_28_aarch64
 cat > "$STAGE/admin/bundle.env" <<ENV
+SFADMIN_PROJECT_PREFIX=${LT%-admin}
 SFADMIN_HOSTNAME=$HOSTNAME
 SFADMIN_ZONE_ID=$ZONE
 SFADMIN_SITE_BUCKET=$SITE

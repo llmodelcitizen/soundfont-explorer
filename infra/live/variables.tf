@@ -1,3 +1,13 @@
+variable "project_prefix" {
+  description = "Stable AWS resource prefix. Changing it replaces persistent resources."
+  type        = string
+  default     = "soundfont-explorer"
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{0,29}$", var.project_prefix))
+    error_message = "Use up to 30 lowercase letters, digits or hyphens, starting with a letter."
+  }
+}
+
 # Deployment identity — no defaults on purpose: these come from terraform.tfvars in the private
 # overlay (README "Deploying your own"; terraform.tfvars.example is the template).
 variable "domain" {

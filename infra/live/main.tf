@@ -8,7 +8,7 @@ module "dns_cert" {
 
 module "site" {
   source              = "../modules/static-site"
-  bucket_name         = "soundfont-explorer-site-${data.aws_caller_identity.current.account_id}"
+  bucket_name         = "${var.project_prefix}-site-${data.aws_caller_identity.current.account_id}"
   domain              = var.domain
   acm_certificate_arn = module.dns_cert.certificate_arn
 }
@@ -39,12 +39,14 @@ resource "aws_route53_record" "aaaa" {
 
 module "budget" {
   source      = "../modules/budget"
+  project_tag = var.project_prefix
   limit_usd   = var.budget_limit_usd
   alert_email = var.alert_email
 }
 
 module "circuit_breaker" {
   source          = "../modules/circuit-breaker"
+  project_prefix  = var.project_prefix
   distribution_id = module.site.distribution_id
   daily_gb        = var.egress_daily_gb
   monthly_gb      = var.egress_monthly_gb
@@ -54,11 +56,12 @@ module "circuit_breaker" {
 # Off by default: creating it costs ~$0.46/mo (the font bucket) and nothing else until a run
 # is submitted, but it is real compute infrastructure and should be a deliberate choice.
 module "render_fleet" {
-  source      = "../modules/render-fleet"
-  count       = var.enable_render_fleet ? 1 : 0
-  providers   = { aws = aws.render }
-  alert_email = var.alert_email
-  site_bucket = module.site.bucket_name
+  source         = "../modules/render-fleet"
+  project_prefix = var.project_prefix
+  count          = var.enable_render_fleet ? 1 : 0
+  providers      = { aws = aws.render }
+  alert_email    = var.alert_email
+  site_bucket    = module.site.bucket_name
 
   max_vcpus            = var.render_max_vcpus
   max_instance_minutes = var.render_max_instance_minutes
@@ -66,9 +69,10 @@ module "render_fleet" {
 }
 
 module "phase2" {
-  source = "../modules/phase2"
-  count  = var.enable_phase2 ? 1 : 0
-  domain = var.domain
+  source         = "../modules/phase2"
+  project_prefix = var.project_prefix
+  count          = var.enable_phase2 ? 1 : 0
+  domain         = var.domain
 }
 
 # Admin web UI durables. The EC2 instance is NOT a Terraform resource — it is launched
@@ -77,12 +81,14 @@ module "phase2" {
 # works (library management, previews) but cannot submit render batches.
 module "admin" {
   source          = "../modules/admin"
+  project_prefix  = var.project_prefix
   count           = var.enable_admin ? 1 : 0
   providers       = { aws = aws.admin }
   alert_email     = var.alert_email
   site_bucket     = module.site.bucket_name
   distribution_id = module.site.distribution_id
   zone_id         = module.dns_cert.zone_id
+  logs_bucket     = aws_s3_bucket.logs.id
   hostname        = "admin.${var.domain}"
 
   budget_limit_usd = var.admin_budget_limit_usd

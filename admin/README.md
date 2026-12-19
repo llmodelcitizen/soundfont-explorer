@@ -29,7 +29,7 @@ You need: an authenticated AWS CLI, the
 ## One-time setup
 
 1. Create a GitHub OAuth app with the callback URL `https://admin.<your-domain>/auth/callback`.
-2. Store four secrets in SSM. `allowed_emails` is a comma-separated list of verified GitHub emails.
+2. If you set a custom Terraform `project_prefix`, substitute it for `soundfont-explorer` in the SSM path below. Store four secrets in SSM. `allowed_emails` is a comma-separated list of verified GitHub emails.
 
    ```bash
    P=/soundfont-explorer/admin
@@ -79,6 +79,19 @@ Only one box runs at a time. Running it all month costs about $10, so stop it wh
 The **Shut down box** button does the same thing as `down.sh`.
 
 ## Watching the box
+
+The launch template installs `sfadmin-journal.service` independently of the app bundle.
+Once the seed installs the AWS CLI it reads from the beginning of this boot, then checks
+every 30 seconds. It uploads compressed JSON lines to the private log archive and advances
+its cursor after each successful upload. Retries may duplicate events. Use `__CURSOR` to
+deduplicate. Query strings and common credentials are filtered from text messages, but
+the archive can still contain sensitive data.
+
+For a graceful shutdown the service runs a final upload after the app stops. A crash,
+a failed AWS CLI installation, a network outage or a forced termination can lose unsent
+events. Before shutting down, verify recent uploads (see the infra README). If the
+uploader is failing, keep the instance running and inspect `journalctl -u sfadmin-journal`
+through Session Manager. Check for a current cursor in `/run/sfadmin-journal.cursor`.
 
 ```bash
 admin/scripts/logs.sh          # app, proxy, boot and update logs

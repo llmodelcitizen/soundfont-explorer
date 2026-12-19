@@ -21,7 +21,7 @@ provider "aws" {
   region = "us-east-1"
   default_tags {
     tags = {
-      project = "soundfont-explorer"
+      project = var.project_prefix
       managed = "terraform"
     }
   }
@@ -37,7 +37,7 @@ provider "aws" {
   region = "us-east-1"
   default_tags {
     tags = {
-      project = "soundfont-explorer-render"
+      project = "${var.project_prefix}-render"
       managed = "terraform"
     }
   }
@@ -51,7 +51,7 @@ provider "aws" {
   region = "us-east-1"
   default_tags {
     tags = {
-      project = "soundfont-explorer-admin"
+      project = "${var.project_prefix}-admin"
       managed = "terraform"
     }
   }

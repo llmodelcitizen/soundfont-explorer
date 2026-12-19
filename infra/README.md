@@ -28,6 +28,12 @@ Link your private files first (see [`scripts/`](../scripts/README.md)):
 scripts/overlay.sh ../soundfont-explorer-overlay
 ```
 
+The default AWS resource prefix is `soundfont-explorer`. For an existing deployment, keep its
+original `project_prefix` in the private live `terraform.tfvars` and use the same value for
+bootstrap via `TF_VAR_project_prefix`. The prefix controls bucket names, project tags, watchdog
+scope and admin SSM paths. Changing it can destroy resources. If the state bucket exists, use
+the existing backend and skip bootstrap.
+
 Create the state bucket. Keep `infra/bootstrap/terraform.tfstate` somewhere safe: it is not in git.
 
 ```bash
@@ -70,6 +76,35 @@ terraform -chdir=infra/live output -json > infra/live/outputs.json
 If the outputs changed and the admin box is running, redeploy it and restart it with `down.sh` and
 `up.sh` (see [`admin/`](../admin/README.md)).
 
+## Keeping logs
+
+The Batch jobs, watchdog and circuit breaker CloudWatch log groups retain events indefinitely.
+Storage charges can grow over time. Terraform blocks destruction and leaves the groups in AWS
+if removed from state through a destroy operation. Neither safeguard prevents manual deletion.
+Keep their names stable and check for retention changes before applying, especially from old
+checkouts. Never run an older configuration that reinstates expiration.
+
+The separate `logs_bucket` archive is private, versioned and encrypted with S3-managed keys.
+It has no expiration rule. Keep old versions. Neither the public website nor the admin role
+can read this archive. Treat the contents as sensitive. Storage and delivery can incur charges.
+
+- `cloudfront/` receives CloudFront standard logging v2 JSON. Check the delivery in us-east-1,
+  since the legacy distribution logging flag stays off. The field list in `live/logs.tf` omits
+  viewer IP, cookies, referrer, query strings and user agent. Paths can still contain personal
+  data. Delivery is best effort and can be delayed. A zero-byte test file is not a request log.
+- `admin/<boot-id>/` holds compressed JSON lines from the journal. See the admin README for
+  startup, shutdown and retry behavior. The instance can only put objects in this prefix.
+
+From the repository root, list recent objects without printing any log messages.
+
+```bash
+bucket=$(jq -er .logs_bucket.value infra/live/outputs.json)
+for prefix in cloudfront/ admin/; do
+  aws s3api list-objects-v2 --bucket "$bucket" --prefix "$prefix" \
+    --query 'sort_by(Contents || `[]`, &LastModified)[-5:].[LastModified,Size,Key]'
+done
+```
+
 ## If the circuit breaker trips
 
 You get an email: "CloudFront disabled by circuit breaker". The site is offline. The limits are
@@ -108,7 +143,7 @@ older than 4 hours and jobs older than 60 minutes, then turns the fleet off. Rea
 find out why something ran so long. The next render run turns the fleet back on, so there is
 nothing to re-enable.
 
-Never tag your own resources `project=soundfont-explorer-render`, or the watchdog will kill them.
+Never tag your own resources `project=<project_prefix>-render`, or the watchdog will kill them.
 
 ## Budgets
 

@@ -24,7 +24,7 @@ PY
 )
 
 RUNNING=$(aws ec2 describe-instances \
-  --filters "Name=tag:project,Values=soundfont-explorer-admin" "Name=instance-state-name,Values=pending,running" \
+  --filters "Name=tag:project,Values=$LT" "Name=instance-state-name,Values=pending,running" \
   --query 'Reservations[].Instances[].InstanceId' --output text)
 if [[ -n "$RUNNING" ]]; then
   echo "already up: $RUNNING ($URL)" >&2

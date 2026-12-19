@@ -163,7 +163,7 @@ CURATED = [
         "id": "sfp-diagnostic", "generator": True, "dest": "sfp-diagnostic.mid",
         "name": "Soundfont Explorer GM diagnostic", "composer": "Soundfont Explorer (generated)",
         "sequencer": "songs/tools/make_diagnostic.py",
-        "source_url": "https://github.com/quaintops/soundfont-explorer/blob/main/songs/tools/make_diagnostic.py",
+        "source_url": "https://github.com/llmodelcitizen/soundfont-explorer/blob/main/songs/tools/make_diagnostic.py",
         "license": "cc0", "extra_include_classes": ["drums_only"],
         "license_fields": {"cc0_source": "generated for this project, see LICENSES/sfp-diagnostic-cc0.txt"},
     },

@@ -8,9 +8,14 @@
 # (https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html).
 # What you'll see and where the rest lives: admin/README.md "Watching the box".
 set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+# Terraform uses the admin launch template name as the instance project tag.
+LT=$(python3 -c 'import json; print(json.load(open("infra/live/outputs.json"))["admin"]["value"]["launch_template"])')
+[[ "$LT" =~ ^[a-z][a-z0-9-]*-admin$ ]] || { echo "invalid admin project tag" >&2; exit 1; }
 
 ID=$(aws ec2 describe-instances \
-  --filters "Name=tag:project,Values=soundfont-explorer-admin" "Name=instance-state-name,Values=running" \
+  --filters "Name=tag:project,Values=$LT" "Name=instance-state-name,Values=running" \
   --query 'Reservations[0].Instances[0].InstanceId' --output text)
 [[ "$ID" != "None" && -n "$ID" ]] || { echo "no running admin box (admin/scripts/up.sh)" >&2; exit 1; }
 

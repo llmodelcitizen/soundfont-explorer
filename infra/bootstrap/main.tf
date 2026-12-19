@@ -10,6 +10,16 @@ terraform {
   }
 }
 
+variable "project_prefix" {
+  description = "Stable AWS resource prefix. Changing it replaces persistent resources."
+  type        = string
+  default     = "soundfont-explorer"
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{0,29}$", var.project_prefix))
+    error_message = "Use up to 30 lowercase letters, digits or hyphens, starting with a letter."
+  }
+}
+
 provider "aws" {
   region = "us-east-1"
 }
@@ -17,7 +27,7 @@ provider "aws" {
 data "aws_caller_identity" "current" {}
 
 resource "aws_s3_bucket" "tfstate" {
-  bucket = "soundfont-explorer-tfstate-${data.aws_caller_identity.current.account_id}"
+  bucket = "${var.project_prefix}-tfstate-${data.aws_caller_identity.current.account_id}"
 
   # Everything in infra/live is reachable only through this bucket's contents. A plan that wants it
   # gone (a renamed resource, a stray destroy) must fail here, not be one "yes" away from orphaning
